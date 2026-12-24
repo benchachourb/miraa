@@ -1,6 +1,6 @@
 {
   "name": "miraa",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Find Arabic and right-to-left bugs on real web pages",
   "bin": { "miraa": "bin/miraa.js" },
   "files": ["bin", "src"],

@@ -46,7 +46,7 @@ test('names with a symbol inside Arabic text', async () => {
     'scrambled-text: .NET', 'scrambled-text: @user_1', 'scrambled-text: Yahoo!', 'scrambled-text: C++',
   ]);
   // A sentence that ends with "!" or ".", an email, a version, and names that are already isolated.
-  assert.deepStrictEqual(await rtl('<p>مرحبا بك في Google!</p><p>نستعمل Word. ثم Excel.</p><p>راسلنا a.b@example.com الآن</p><p>إصدار 2.5</p><p>1/ ملف PDF/صورة</p><p>نستعمل <bdi dir="ltr">.NET</bdi> و<bdi>Yahoo!</bdi></p><p>تطبيق WhatsApp للأعمال</p>'), []);
+  assert.deepStrictEqual(await rtl('<p>مرحبا بك في Google!</p><p>نستعمل Word. ثم Excel.</p><p>راسلنا a.b@example.com الآن</p><p>إصدار 2.5</p><p>أفضل هواتف 2026: 7 أجهزة</p><p>منظومة إس-400 الروسية</p><p>ارتفع بنسبة 36.6% هذا العام</p><p>1/ ملف PDF/صورة</p><p>نستعمل <bdi dir="ltr">.NET</bdi> و<bdi>Yahoo!</bdi></p><p>تطبيق WhatsApp للأعمال</p>'), []);
 });
 
 test('form fields: values, placeholders and what people will type', async () => {
@@ -57,6 +57,20 @@ test('form fields: values, placeholders and what people will type', async () => 
     'input-direction: +213 555 12 34 56', 'input-direction: 4242 4242 4242 4242', 'input-direction: https://example.com/',
   ]);
   assert.deepStrictEqual(await rtl('<input type="tel"><input name="phone" dir="ltr"><input name="phone" dir="auto"><input name="name" placeholder="الاسم الكامل"><input type="password" value="+1 2 3"><input type="hidden" value="+1 2 3"><input type="email">'), []);
+});
+
+test('Arabic sentence with a Latin name in a left-to-right box', async () => {
+  const page = '<p>هذه صفحة عربية عادية فيها نص كاف حتى يكون الاتجاه العام صحيحا</p>';
+  assert.deepStrictEqual(await rtl(page + '<div dir="ltr"><label>الدخول عبر Google الآن</label></div><p dir="ltr">الدخول عبر <b>Apple</b> الآن</p><p dir="auto">WhatsApp رقم حساب</p><input dir="ltr" placeholder="اسمك في Google هنا">'), [
+    'word-order: اسمك في Google هنا', 'word-order: الدخول عبر Google الآن', 'word-order: الدخول عبر Apple الآن', 'word-order: WhatsApp رقم حساب',
+  ]);
+  assert.deepStrictEqual(await rtl(page + '<p>الدخول عبر <b>Google</b> الآن مع Visual Studio Code مجانا</p><p dir="ltr">The word سلام means peace</p><p dir="ltr">اسم المستخدم</p><p dir="ltr">Welcome to our site<br>مرحبا بكم في موقعنا الرسمي</p>'), []);
+});
+
+test('a phone field known only by its Arabic label', async () => {
+  assert.deepStrictEqual(await rtl('<label>رقم الهاتف <input></label><input aria-label="الجوال"><input placeholder="نوع الهاتف">'), [
+    'input-direction: +213 555 12 34 56', 'input-direction: +213 555 12 34 56',
+  ]);
 });
 
 test('report escapes page text', () => {

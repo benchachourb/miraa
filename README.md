@@ -21,6 +21,7 @@ miraa index.html --size phone
 | Rule | Level | Problem |
 |---|---|---|
 | `scrambled-text` | error | A phone number, date, code or name is drawn in a different order than written, e.g. `+213 555 12` or `.NET`, in text and in form fields |
+| `word-order` | error or warning | An Arabic sentence with a Latin name in it, such as `تسجيل الدخول عبر Google الآن`, sits in a left-to-right box, so its words are drawn in the wrong order. A warning when the name comes first or last |
 | `overflow` | error | Something sticks out and the page scrolls sideways |
 | `page-direction` | error | Most of the Arabic text is laid out left to right |
 | `input-direction` | warning | An empty phone, card number or URL field where what people type will be shown in the wrong order |
