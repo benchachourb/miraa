@@ -12,6 +12,35 @@ module.exports = function checks() {
   };
   const visible = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0;
 
+  // Left-to-right pieces (phones, dates, codes, names such as .NET): are their characters drawn in the order they were written?
+  // Returns whether any is not, and reports it on `el` when there is one.
+  const PIECE = /https?:\/\/[!-~]+|(?:(?<![^\s(])[.@](?=[A-Za-z])|[+#\-(])?[A-Za-z0-9](?:[A-Za-z0-9 +\-().\/:#%_@]*[A-Za-z0-9+#)%])?[+#%]*/g;
+  // "!" after a name usually ends the sentence, and is then right where it is. In these it belongs to the name.
+  const NAME = /\b(?:Yahoo|Joomla|Kahoot)!/g;
+  const checkOrder = (node, el) => {
+    let bad = false;
+    const pieces = [...node.data.matchAll(PIECE)].filter((m) => /^[.@]|[+#\- \/:%]/.test(m[0]));
+    for (const m of [...pieces, ...node.data.matchAll(NAME)]) {
+      const piece = m[0];
+      const boxes = [];
+      for (let i = 0; i < piece.length; i++) {
+        if (' ()'.includes(piece[i])) continue; // brackets are mirrored on purpose in right-to-left text
+        const range = document.createRange();
+        range.setStart(node, m.index + i);
+        range.setEnd(node, m.index + i + 1);
+        const r = range.getBoundingClientRect();
+        if (r.width) boxes.push(r);
+      }
+      const scrambled = boxes.some((r, i) => i && Math.abs(r.top - boxes[i - 1].top) < r.height / 2 && r.left < boxes[i - 1].left - 0.5);
+      if (!scrambled) continue;
+      bad = true;
+      // "10 - 20" read from right to left can be intended, so plain number lists are only a warning.
+      const rangeLike = /^\d+(?: ?- ?\d+)$/.test(piece);
+      if (el) add('scrambled-text', rangeLike ? 'warning' : 'error', el, piece);
+    }
+    return bad;
+  };
+
   let arabicRtl = 0, arabicLtr = 0, latin = 0;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -26,26 +55,35 @@ module.exports = function checks() {
     if (AR.test(text) && style.textAlign === 'left') add('text-align-left', 'warning', el, text);
     if (AR.test(text) && /[\u2190\u2192\u21D0\u21D2\u279C\u27F5\u27F6]/.test(text)) add('arrow-direction', 'warning', el, text);
 
-    // Left-to-right pieces (phones, dates, codes): are their characters drawn in the order they were written?
-    for (const m of text.matchAll(/[+#\-(]?[A-Za-z0-9](?:[A-Za-z0-9 +\-().\/:#%_@]*[A-Za-z0-9+#)%])?[+#%]*/g)) {
-      const piece = m[0];
-      if (!/[+#\- \/:%]/.test(piece)) continue;
-      const boxes = [];
-      for (let i = 0; i < piece.length; i++) {
-        if (' ()'.includes(piece[i])) continue; // brackets are mirrored on purpose in right-to-left text
-        const range = document.createRange();
-        range.setStart(node, m.index + i);
-        range.setEnd(node, m.index + i + 1);
-        const r = range.getBoundingClientRect();
-        if (r.width) boxes.push(r);
-      }
-      const scrambled = boxes.some((r, i) => i && Math.abs(r.top - boxes[i - 1].top) < r.height / 2 && r.left < boxes[i - 1].left - 0.5);
-      if (!scrambled) continue;
-      // "10 - 20" read from right to left can be intended, so plain number lists are only a warning.
-      const rangeLike = /^\d+(?: ?- ?\d+)$/.test(piece);
-      add('scrambled-text', rangeLike ? 'warning' : 'error', el, piece);
-    }
+    checkOrder(node, el);
   }
+
+  // The browser does not say where the characters inside a field are drawn, so draw the same text in a hidden copy.
+  const TYPES = ['text', 'search', 'tel', 'url', 'email'];
+  // What people type in fields that are meant for left-to-right values.
+  const SAMPLES = [
+    [/^tel|phone|mobile/i, '+213 555 12 34 56'],
+    [/^cc-number|card-?number/i, '4242 4242 4242 4242'],
+    [/^url|website/i, 'https://example.com/'],
+  ];
+  const copy = document.createElement('div');
+  document.body.append(copy);
+  for (const el of document.querySelectorAll('input,textarea')) {
+    if ((el.localName === 'input' && !TYPES.includes(el.type)) || !visible(el)) continue;
+    const inOrder = (text, style, target) => {
+      copy.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;white-space:pre;font:${style.font};direction:${style.direction};unicode-bidi:${style.unicodeBidi}`;
+      copy.textContent = text;
+      return style.direction !== 'rtl' || !checkOrder(copy.firstChild, target);
+    };
+    const style = getComputedStyle(el);
+    const text = el.value || el.placeholder;
+    if (text && !inOrder(text, el.value ? style : getComputedStyle(el, '::placeholder'), el)) continue;
+    if (el.value || el.localName !== 'input' || el.dir === 'auto') continue;
+    const hints = [el.type, el.inputMode, ...el.autocomplete.split(' '), el.name, el.id];
+    const sample = SAMPLES.find(([hint]) => hints.some((h) => hint.test(h)))?.[1];
+    if (sample && !inOrder(sample, style, null)) add('input-direction', 'warning', el, sample);
+  }
+  copy.remove();
 
   // Many sites set the direction on inner blocks, so count where the Arabic text really sits.
   if (arabicLtr > 20 && arabicLtr > arabicRtl && arabicLtr > latin) add('page-direction', 'error', document.body, 'most Arabic text is laid out left to right');

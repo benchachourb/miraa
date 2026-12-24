@@ -20,9 +20,10 @@ miraa index.html --size phone
 
 | Rule | Level | Problem |
 |---|---|---|
-| `scrambled-text` | error | A phone number, date or code is drawn in a different order than written, e.g. `+213 555 12` |
+| `scrambled-text` | error | A phone number, date, code or name is drawn in a different order than written, e.g. `+213 555 12` or `.NET`, in text and in form fields |
 | `overflow` | error | Something sticks out and the page scrolls sideways |
 | `page-direction` | error | Most of the Arabic text is laid out left to right |
+| `input-direction` | warning | An empty phone, card number or URL field where what people type will be shown in the wrong order |
 | `letter-spacing` | warning | Spacing on Arabic text, which can break letter joins in some browsers |
 | `text-align-left` | warning | Arabic text forced to the left |
 | `arrow-direction` | warning | Arrow characters, which do not flip in right-to-left text |
@@ -41,6 +42,7 @@ The exit code is `0` when clean, `1` when there are errors (with `--strict`, war
 ## Limits
 
 - It checks the pages you give it. It does not follow links or click anything.
+- A `!` after a Latin name is not reported, because it usually ends the sentence. Only `Yahoo!`, `Joomla!` and `Kahoot!` are known names.
 - It uses Chromium only, so bugs that appear only in Safari or Firefox are missed.
 - Warnings need a human eye: an arrow may point the right way already.
 
