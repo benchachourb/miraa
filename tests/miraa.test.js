@@ -73,6 +73,20 @@ test('a phone field known only by its Arabic label', async () => {
   ]);
 });
 
+test('waits for content that loads late, and fails when it never comes', async () => {
+  const html = `<html lang="ar" dir="rtl"><p>قائمة الطلبات الأخيرة في المتجر</p><table><tr hidden><td class="date"></td></tr></table>
+<script>setTimeout(() => document.querySelector('table').insertAdjacentHTML('beforeend', '<tr><td class="date">التاريخ 2026-12-24</td></tr>'), 1500)</script>`;
+  const page = ['data:text/html;charset=utf-8,' + encodeURIComponent(html)], sizes = ['desktop'];
+  const [early] = await scan(page, { sizes });
+  assert.deepStrictEqual(early.findings, []);
+  const [late] = await scan(page, { sizes, waitFor: 'td.date' });
+  assert.deepStrictEqual(late.findings.map((f) => f.text), ['2026-12-24']);
+  const [never] = await scan(page, { sizes, waitFor: '.nothing', waitTimeout: 300 });
+  assert.match(never.failed, /nothing visible matched \.nothing/);
+  const [invalid] = await scan(page, { sizes, waitFor: 'td[' });
+  assert.ok(invalid.failed);
+});
+
 test('report escapes page text', () => {
   const html = report([{ url: 'x', size: 'phone', findings: [{ rule: 'overflow', level: 'error', tag: 'div', text: '<script>alert(1)</script>' }] }]);
   assert.ok(!html.includes('<script>'));

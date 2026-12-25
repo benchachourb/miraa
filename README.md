@@ -12,6 +12,7 @@ npx playwright install chromium
 
 miraa https://example.com
 miraa index.html --size phone
+miraa https://example.com/orders --wait-for "td.date"
 ```
 
 ![Report](docs/report.png)
@@ -30,6 +31,10 @@ miraa index.html --size phone
 | `arrow-direction` | warning | Arrow characters, which do not flip in right-to-left text |
 
 `scrambled-text` compares the position of every character on screen with the order you wrote it, so it reports what a reader sees rather than guessing from the CSS. A plain range such as `10 - 20` is only a warning.
+
+## Content that loads later
+
+Miraa waits for the page to load and for the network to go quiet, for up to 5 seconds. If your data comes later, name an element that only exists once it is there: `--wait-for "td.date"`. Pick something inside the data, not the table around it, which may be visible while still empty. If nothing visible matches after 30 seconds, the page counts as not checked and the exit code is `2`, so an empty table never passes as clean.
 
 ## In CI
 

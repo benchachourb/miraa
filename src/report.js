@@ -13,6 +13,6 @@ module.exports = function report(results) {
 article{background:#fdfbf5;border:1px solid #d9d3c2;border-inline-start:3px solid #c4453a;border-radius:8px;padding:12px 16px;margin:12px 0}article.warning{border-inline-start-color:#1f45b8}
 h1,h2,h3{margin:0 0 4px}h2{margin-top:32px;font-size:1.1rem;overflow-wrap:anywhere}h3{font-size:1rem}p{margin:4px 0}.en{color:#565c6b;font-size:.9rem;text-align:left}img{max-width:100%;border:1px solid #d9d3c2;margin-top:8px}code{overflow-wrap:anywhere}</style>
 <h1>تقرير مرآة</h1>
-${results.map((r) => `<h2 dir="ltr">${esc(r.url)} (${r.size})</h2>${r.failed ? `<p>تعذر فتح الصفحة: <bdi>${esc(r.failed)}</bdi></p>` : r.findings.map(card).join('') || '<p>لا أخطاء ✓</p>'}`).join('\n')}
+${results.map((r) => `<h2 dir="ltr">${esc(r.url)} (${r.size})</h2>${r.failed ? `<p>تعذر فحص الصفحة: <bdi>${esc(r.failed)}</bdi></p>` : r.findings.map(card).join('') || '<p>لا أخطاء ✓</p>'}`).join('\n')}
 </html>`;
 };

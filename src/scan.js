@@ -24,7 +24,7 @@ async function picture(page, id) {
   }
 }
 
-async function scan(urls, { sizes = Object.keys(SIZES), shots = true } = {}) {
+async function scan(urls, { sizes = Object.keys(SIZES), shots = true, waitFor, waitTimeout = 30000 } = {}) {
   const browser = await chromium.launch();
   const results = [];
   try {
@@ -34,6 +34,12 @@ async function scan(urls, { sizes = Object.keys(SIZES), shots = true } = {}) {
         try {
           const response = await page.goto(url, { waitUntil: 'load', timeout: 30000 });
           if (response && response.status() >= 400) throw new Error(`HTTP ${response.status()}`);
+          if (waitFor) {
+            // Any visible match, because the first one in the page may be a hidden template.
+            await page.locator(`css=${waitFor}`).filter({ visible: true }).first().waitFor({ timeout: waitTimeout }).catch((error) => {
+              throw error.name === 'TimeoutError' ? new Error(`nothing visible matched ${waitFor} after ${waitTimeout / 1000} seconds`) : error;
+            });
+          }
           await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
           await page.evaluate(() => document.fonts.ready);
           const findings = await page.evaluate(checks);
